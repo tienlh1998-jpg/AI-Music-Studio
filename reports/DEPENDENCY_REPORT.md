@@ -23,6 +23,7 @@ Per Section 11 ("Do not install large AI models during initialization without ap
 - **Phase 7 (Mastering):** `matchering` (evaluate Python 3.12 compatibility before adopting).
 - **Phase 8 (AI Agent & MCP):** `httpx`, `mcp`, optional Ollama/cloud SDKs.
 
-## Known Dependency Note
+## Editable Packaging Fix (Phase 2)
 
-- `setuptools` is not bundled by default in Python 3.12 `venv` environments, so `pip install -e . --no-build-isolation` requires `setuptools` if editable installation is desired. Running `.\.venv\Scripts\python.exe -m app.main` and `.\.venv\Scripts\python.exe -m pytest` from the repo root works directly without editable install.
+- Added `setuptools==84.2.1` and `wheel==0.48.0` to `.venv` and `requirements/dev.txt`.
+- Verified `.\.venv\Scripts\python.exe -m pip install -e . --no-build-isolation` and `.\.venv\Scripts\python.exe -m pip check` (`No broken requirements found.`).

@@ -24,9 +24,9 @@ Hoặc chạy trực tiếp:
    - Mở dự án cũ từ tệp `project.json`.
    - Đăng ký tệp âm thanh (`WAV`, `FLAC`, `MP3`, `OGG`, `AIFF`, `M4A`): ứng dụng tự động đọc tần số mẫu, số kênh, thời lượng, sao chép không ghi đè vào `sources/` và kiểm tra mã băm SHA-256. Tệp gốc của bạn **không bao giờ bị sửa đổi**.
    - Tạo bản sao lưu (`Tạo bản sao lưu`) cho tệp manifest dự án.
-3. **Cầu nối REAPER (REAPER Bridge — Bản Mock Giai đoạn 1):**
-   - Cho phép kiểm thử giao thức lệnh JSON phiên bản `1.0.0` (Kết nối Mock, Ping, Lấy thông tin dự án, Tạo Track mẫu, Undo/Redo).
-   - Lưu ý: Đây là **Mock Adapter** (chưa kết nối REAPER thật). Cầu nối Lua ReaScript thật sẽ được xây dựng ở Giai đoạn 2.
+3. **Cầu nối REAPER (REAPER Bridge — Live File-IPC & Mock):**
+   - Hỗ trợ chọn rõ ràng giữa **Live File-IPC (REAPER thật)** và **Mock Adapter (Giả lập)** — không bao giờ âm thầm chuyển về Mock khi REAPER thật chưa kết nối.
+   - Tích hợp **Quét REAPER**, **Chọn reaper.exe**, **Mở REAPER**, **Cài đặt Cầu nối** (có xem trước danh sách tệp & yêu cầu xác nhận trước khi ghi vào thư mục REAPER), **Hướng dẫn cài đặt**, **Kết nối / Ngắt kết nối**, **Nhập Audio / Nhập Stems dự án**, và **Mở Nhật ký Bridge**.
 4. **Cài đặt (Settings):**
    - Chuyển đổi ngôn ngữ Tiếng Việt / English trực tiếp không cần khởi động lại.
    - Cấu hình thư mục dự án, đường dẫn `reaper.exe`, thiết bị tính toán, số tác vụ nền và mức ghi nhật ký.

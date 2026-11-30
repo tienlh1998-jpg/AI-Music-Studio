@@ -4,7 +4,7 @@
 
 AI Music Studio is an offline-first, modular Windows desktop workstation for post-production of AI-generated music (such as Suno AI and Udio), integrating an independently installed **REAPER** DAW with a local Python audio and AI processing engine.
 
-> **Current Status:** Phase 0 (Research & Architecture) and Phase 1 (Application Foundation) complete. Phase 2 (Real REAPER Lua Bridge) has not started yet and awaits project owner review.
+> **Current Status:** Phase 0 and Phase 1 complete. Phase 2 (Real REAPER Bridge MVP) implementation and unit/simulated-IPC verification are complete; **Live REAPER acceptance gates (Gates B & C) are BLOCKED** because REAPER is not yet installed on this workstation.
 
 ## Key Capabilities Implemented (Phase 1)
 

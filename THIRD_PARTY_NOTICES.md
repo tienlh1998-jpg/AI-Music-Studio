@@ -12,6 +12,12 @@ AI Music Studio uses the following open-source Python packages in Phase 1. All l
 | numpy | 2.5.5 | BSD-3-Clause | Numerical array operations and test signal generation |
 | pytest (dev) | 9.2.0 | MIT | Automated test runner |
 | pytest-qt (dev) | 4.5.0 | MIT | PySide6 UI testing plugin |
+| setuptools (dev/build) | 84.2.1 | MIT | PEP 517/518 build backend for editable installs |
+| wheel (dev/build) | 0.48.0 | MIT | Wheel build support |
+
+## Bundled Pure-Lua Modules
+
+- `reaper_bridge/lua/ams_json.lua`: Project-authored pure-Lua JSON encoder/decoder (MIT License), zero external native DLL dependencies.
 
 ## External Independently Installed Tools (Not Bundled)
 

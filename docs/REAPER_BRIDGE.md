@@ -46,6 +46,10 @@
 - **Expiration & Replay Protection:** Commands past `expires_at` or repeating a seen `request_id` are rejected.
 - **Undo Integration:** Every mutating command in Phase 2 wraps REAPER edits in `reaper.Undo_BeginBlock()` / `reaper.Undo_EndBlock(desc, -1)`.
 
-## 4. Phase 1 Mock Adapter Status
+## 4. Phase 2 Real File-IPC & Lua Bridge Implementation
 
-Because REAPER is not installed on the current development machine and Phase 2 has not started, Phase 1 provides `MockReaperBridgeClient`. It is prominently labeled as **MOCK** in the UI, status bar, and every JSON response (`"is_mock": true`).
+- **IPC Directory Layout (`<ipc_root>/bridge/`):** `requests/`, `processing/`, `responses/`, `quarantine/`, `state/heartbeat.json`, `logs/lua_bridge.log`.
+- **Lua Modules (`reaper_bridge/lua/`):** `ams_bridge.lua` (`reaper.defer` + `reaper.atexit`), `ams_dispatcher.lua`, `ams_commands.lua` (Groups A–G with stable track GUIDs and `pcall`-protected Undo blocks), `ams_state.lua`, `ams_json.lua`.
+- **Python Client (`reaper_bridge/transport/file_ipc.py`):** `FileIPCReaperBridgeClient` with heartbeat validation, restart detection (`bridge_instance_id`), Windows atomic rename retries, quarantine of malformed responses, and `UNKNOWN_EXECUTION_STATE` for uncertain mutating timeouts.
+- **No Silent Fallback:** Live File-IPC mode never silently falls back to `MockReaperBridgeClient`.
+- **Current Live Status:** Live REAPER testing is **BLOCKED** until official REAPER is installed on this workstation.

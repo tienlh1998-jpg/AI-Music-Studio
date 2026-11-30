@@ -68,5 +68,7 @@ class ProjectManifest(BaseModel):
     root_path: str
     created_at: str
     updated_at: str
+    reaper_rpp_path: str | None = None
+    track_guid_map: dict[str, str] = Field(default_factory=dict)
     assets: list[AudioAssetRecord] = Field(default_factory=list)
     history: list[ProcessingHistoryEntry] = Field(default_factory=list)

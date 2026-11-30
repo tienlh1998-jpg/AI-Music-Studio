@@ -11,12 +11,18 @@ from PySide6.QtCore import QObject, Signal
 from app.localization.translator import LocalizationManager
 from core.config.settings import SettingsManager, get_default_data_dir
 from core.database.db import StudioDatabase
-from core.jobs.manager import CancellationToken, JobManager, JobRecord
-from core.logging.logger import LogEntry, configure_logging, get_log_buffer, get_logger
+from core.jobs.manager import CancellationToken, JobManager
+from core.logging.logger import configure_logging, get_log_buffer, get_logger
 from core.projects.manager import ProjectManager
 from core.projects.models import ProjectManifest
 from core.system.capabilities import SystemCapabilities, detect_system_capabilities
+from reaper_bridge.installer.detector import (
+    ReaperInstallationInfo,
+    detect_reaper_installation,
+)
+from reaper_bridge.installer.installer import ReaperBridgeInstaller
 from reaper_bridge.transport.base import ReaperBridgeClient
+from reaper_bridge.transport.file_ipc import FileIPCReaperBridgeClient
 from reaper_bridge.transport.mock_adapter import MockReaperBridgeClient
 
 logger = get_logger("app.context")
@@ -55,7 +61,15 @@ class AppContext:
         self.job_manager = JobManager(
             self.db, max_workers=self.settings_manager.settings.max_concurrent_jobs
         )
-        self.reaper_bridge: ReaperBridgeClient = MockReaperBridgeClient()
+
+        self.bridge_installer = ReaperBridgeInstaller()
+        self.reaper_info: ReaperInstallationInfo = detect_reaper_installation(
+            self.settings_manager.settings.reaper_executable_path
+        )
+        self.reaper_bridge: ReaperBridgeClient = self._create_bridge_client(
+            self.settings_manager.settings.reaper_bridge_mode
+        )
+
         self.capabilities: SystemCapabilities = detect_system_capabilities(
             workspace_path=Path(self.settings_manager.settings.projects_root_dir),
             configured_reaper_path=self.settings_manager.settings.reaper_executable_path,
@@ -66,7 +80,6 @@ class AppContext:
         self.job_manager.add_listener(lambda rec: self.signals.job_updated.emit(rec))
         get_log_buffer().add_listener(lambda entry: self.signals.log_received.emit(entry))
 
-        # Auto-select the most recently updated project if one exists.
         existing = self.project_manager.list_projects()
         if existing:
             self._current_project = existing[0]
@@ -74,9 +87,34 @@ class AppContext:
         logger.info(
             "AI Music Studio initialized (device=%s, reaper_installed=%s, bridge=%s)",
             self.capabilities.recommended_device,
-            bool(self.capabilities.reaper_path),
+            self.reaper_info.installed,
             self.reaper_bridge.adapter_name,
         )
+
+    def _create_bridge_client(self, mode: str) -> ReaperBridgeClient:
+        """Instantiate either FileIPC (Live) or Mock adapter. Never falls back silently."""
+        if mode == "file_ipc":
+            return FileIPCReaperBridgeClient(
+                ipc_root=Path(self.settings_manager.settings.ipc_directory)
+            )
+        return MockReaperBridgeClient()
+
+    def set_bridge_mode(self, mode: str) -> ReaperBridgeClient:
+        if mode not in {"mock", "file_ipc"}:
+            raise ValueError(f"Unsupported bridge mode: {mode}")
+        if self.reaper_bridge.is_connected():
+            self.reaper_bridge.disconnect()
+        self.settings_manager.update(reaper_bridge_mode=mode)
+        self.reaper_bridge = self._create_bridge_client(mode)
+        self.signals.reaper_status_changed.emit(False, self.reaper_bridge.is_mock)
+        logger.info("Switched REAPER Bridge adapter to %s", self.reaper_bridge.adapter_name)
+        return self.reaper_bridge
+
+    def refresh_reaper_detection(self) -> ReaperInstallationInfo:
+        self.reaper_info = detect_reaper_installation(
+            self.settings_manager.settings.reaper_executable_path
+        )
+        return self.reaper_info
 
     @property
     def current_project(self) -> ProjectManifest | None:

@@ -284,6 +284,8 @@ class ProjectManager:
             root_path=row["root_path"],
             created_at=row["created_at"],
             updated_at=row["updated_at"],
+            reaper_rpp_path=row.get("reaper_rpp_path"),
+            track_guid_map=loads_json(row.get("track_guid_map_json"), {}),
             assets=assets,
             history=history,
         )
@@ -306,8 +308,9 @@ class ProjectManager:
                 """
                 INSERT INTO projects (
                     id, name, slug, root_path, manifest_path,
-                    description, schema_version, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    description, schema_version, created_at, updated_at,
+                    reaper_rpp_path, track_guid_map_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     manifest.id,
@@ -319,6 +322,8 @@ class ProjectManager:
                     manifest.schema_version,
                     manifest.created_at,
                     manifest.updated_at,
+                    manifest.reaper_rpp_path,
+                    dumps_json(manifest.track_guid_map),
                 ),
             )
             for asset in manifest.assets:
@@ -472,6 +477,159 @@ class ProjectManager:
         manifest_path = Path(manifest.root_path) / "project.json"
         self._write_manifest_atomic(manifest_path, manifest)
         return manifest
+
+    def link_reaper_project(
+        self,
+        project_id: str,
+        rpp_path: Path,
+        must_exist: bool = False,
+    ) -> ProjectManifest:
+        """Link an existing or target REAPER .rpp project path to this studio project."""
+        resolved = rpp_path.resolve()
+        if resolved.suffix.lower() != ".rpp":
+            raise ProjectError(f"REAPER project file must have .rpp extension: {resolved}")
+        if must_exist and not resolved.is_file():
+            raise ProjectError(f"REAPER project file does not exist: {resolved}")
+
+        now = utc_now_iso()
+        self.db.execute(
+            "UPDATE projects SET reaper_rpp_path = ?, updated_at = ? WHERE id = ?",
+            (str(resolved), now, project_id),
+        )
+        self._record_history(
+            project_id=project_id,
+            action_type="reaper_project_linked",
+            summary=f"Linked REAPER project '{resolved.name}'",
+            parameters={"reaper_rpp_path": str(resolved)},
+        )
+        return self.save_manifest(project_id)
+
+    def record_track_guid_mapping(
+        self, project_id: str, asset_id: str, track_guid: str
+    ) -> ProjectManifest:
+        """Persist stable mapping between a registered audio asset and its REAPER track GUID."""
+        manifest = self.get_project(project_id)
+        mapping = dict(manifest.track_guid_map)
+        mapping[asset_id] = track_guid
+        now = utc_now_iso()
+        self.db.execute(
+            "UPDATE projects SET track_guid_map_json = ?, updated_at = ? WHERE id = ?",
+            (dumps_json(mapping), now, project_id),
+        )
+        return self.save_manifest(project_id)
+
+    def record_bridge_operation(
+        self,
+        project_id: str,
+        command: str,
+        ok: bool,
+        summary: str,
+        details: dict[str, Any] | None = None,
+        input_asset_id: str | None = None,
+    ) -> ProcessingHistoryEntry:
+        """Record a successful, failed, or uncertain REAPER Bridge action in project history."""
+        action_type = f"reaper_bridge_{'ok' if ok else 'error'}"
+        entry = self._record_history(
+            project_id=project_id,
+            action_type=action_type,
+            summary=summary,
+            parameters={"command": command, "ok": ok, **(details or {})},
+            input_asset_id=input_asset_id,
+        )
+        self._touch_project(project_id, utc_now_iso())
+        self.save_manifest(project_id)
+        return entry
+
+    def import_asset_to_reaper(
+        self,
+        project_id: str,
+        asset_id: str,
+        bridge_client: Any,
+        position_sec: float = 0.0,
+        project_identity: str | None = None,
+    ) -> Any:
+        """Import a preserved project audio asset into REAPER and record its track GUID."""
+        manifest = self.get_project(project_id)
+        asset = next((a for a in manifest.assets if a.id == asset_id), None)
+        if asset is None:
+            raise ProjectError(f"Asset '{asset_id}' not found in project '{project_id}'.")
+        stored = Path(asset.stored_path)
+        if not stored.is_file():
+            raise ProjectError(f"Preserved audio file missing on disk: {stored}")
+
+        resp = bridge_client.import_audio(
+            file_path=str(stored),
+            track_name=stored.stem,
+            position_sec=position_sec,
+            project_identity=project_identity,
+        )
+        if resp.ok and isinstance(resp.data.get("track"), dict):
+            guid = resp.data["track"].get("guid")
+            if guid:
+                self.record_track_guid_mapping(project_id, asset.id, str(guid))
+            self.record_bridge_operation(
+                project_id=project_id,
+                command="import_audio",
+                ok=True,
+                summary=f"Imported '{stored.name}' into REAPER (GUID={guid})",
+                details={"track_guid": guid, "is_mock": resp.is_mock},
+                input_asset_id=asset.id,
+            )
+        else:
+            self.record_bridge_operation(
+                project_id=project_id,
+                command="import_audio",
+                ok=False,
+                summary=f"Failed to import '{stored.name}': {resp.error_code}",
+                details={"error_code": resp.error_code, "error_message": resp.error_message},
+                input_asset_id=asset.id,
+            )
+        return resp
+
+    def import_stems_to_reaper(
+        self,
+        project_id: str,
+        bridge_client: Any,
+        align_to_sec: float = 0.0,
+        project_identity: str | None = None,
+    ) -> Any:
+        """Import all registered stem assets (or all assets if none tagged as stems) aligned in REAPER."""
+        manifest = self.get_project(project_id)
+        stems = [a for a in manifest.assets if a.role.startswith("stem_")]
+        targets = stems if stems else list(manifest.assets)
+        if not targets:
+            raise ProjectError("No registered audio files in project to import.")
+
+        payload_stems = [
+            {"file_path": a.stored_path, "track_name": Path(a.stored_path).stem}
+            for a in targets
+        ]
+        resp = bridge_client.import_stems(
+            stems=payload_stems,
+            align_to_sec=align_to_sec,
+            project_identity=project_identity,
+        )
+        if resp.ok and isinstance(resp.data.get("tracks"), list):
+            for asset, tr in zip(targets, resp.data["tracks"]):
+                guid = tr.get("guid")
+                if guid:
+                    self.record_track_guid_mapping(project_id, asset.id, str(guid))
+            self.record_bridge_operation(
+                project_id=project_id,
+                command="import_stems",
+                ok=True,
+                summary=f"Imported {len(targets)} stem(s) into REAPER aligned at {align_to_sec}s",
+                details={"count": len(targets), "is_mock": resp.is_mock},
+            )
+        else:
+            self.record_bridge_operation(
+                project_id=project_id,
+                command="import_stems",
+                ok=False,
+                summary=f"Failed to import stems: {resp.error_code}",
+                details={"error_code": resp.error_code, "error_message": resp.error_message},
+            )
+        return resp
 
     def _touch_project(self, project_id: str, timestamp: str) -> None:
         self.db.execute(

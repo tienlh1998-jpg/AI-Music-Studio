@@ -10,7 +10,7 @@ from pathlib import Path
 from threading import RLock
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
@@ -112,9 +112,23 @@ class StudioDatabase:
             self._conn.execute("PRAGMA journal_mode = WAL;")
             self._conn.execute("PRAGMA foreign_keys = ON;")
             self._conn.executescript(SCHEMA_SQL)
+            self._migrate_projects_table()
             self._conn.execute(
                 "INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', ?)",
                 (str(SCHEMA_VERSION),),
+            )
+
+    def _migrate_projects_table(self) -> None:
+        """Safely add Phase 2 REAPER columns to existing Phase 1 databases."""
+        cols = {
+            row["name"]
+            for row in self._conn.execute("PRAGMA table_info(projects)").fetchall()
+        }
+        if "reaper_rpp_path" not in cols:
+            self._conn.execute("ALTER TABLE projects ADD COLUMN reaper_rpp_path TEXT")
+        if "track_guid_map_json" not in cols:
+            self._conn.execute(
+                "ALTER TABLE projects ADD COLUMN track_guid_map_json TEXT NOT NULL DEFAULT '{}'"
             )
 
     @contextmanager

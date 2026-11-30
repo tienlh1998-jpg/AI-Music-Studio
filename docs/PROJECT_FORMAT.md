@@ -21,6 +21,8 @@ my-song-a1b2c3d4/
 - `id`: UUIDv4 project identifier
 - `name`, `slug`, `description`, `root_path`
 - `created_at`, `updated_at`: UTC ISO-8601 timestamps
+- `reaper_rpp_path` *(Phase 2, optional)*: Absolute path to linked REAPER `.rpp` project
+- `track_guid_map` *(Phase 2, optional)*: Dictionary mapping `asset_id` → stable REAPER Track GUID (`{...}`)
 - `assets[]`: Array of `AudioAssetRecord` (`id`, `role`, `original_path`, `stored_path`, `sha256`, `format`, `subtype`, `sample_rate`, `channels`, `frames`, `duration_sec`, `file_size_bytes`, `is_preserved_source`, `metadata`, `registered_at`)
 - `history[]`: Append-only audit log of `ProcessingHistoryEntry`
 

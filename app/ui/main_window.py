@@ -201,6 +201,8 @@ class MainWindow(QMainWindow):
 
         if self.ctx.reaper_bridge.is_mock:
             self.lbl_status_reaper.setText(t("status.reaper_mock"))
+        elif self.ctx.reaper_bridge.is_connected():
+            self.lbl_status_reaper.setText(t("status.reaper_live_connected"))
         else:
             self.lbl_status_reaper.setText(t("status.reaper_disconnected"))
 

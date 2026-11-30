@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=69.0"]
+requires = ["setuptools>=69.0", "wheel>=0.43.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-music-studio"
-version = "0.1.0"
+version = "0.2.0-dev"
 description = "Intelligent Audio Post-Production Workstation integrating REAPER and a local AI audio engine."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11,<3.13"
 authors = [
     { name = "AI Music Studio Team" }
@@ -24,6 +25,8 @@ dependencies = [
 dev = [
     "pytest>=8.0.0",
     "pytest-qt>=4.4.0",
+    "setuptools>=69.0",
+    "wheel>=0.43.0",
 ]
 
 [project.scripts]
@@ -40,14 +43,18 @@ include = [
     "mcp_server*",
 ]
 
+[tool.setuptools.package-data]
+"reaper_bridge.lua" = ["*.lua"]
+
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "-ra -q"
 testpaths = ["tests"]
 markers = [
     "unit: fast unit tests with no external system dependencies",
-    "integration: integration tests across modules (including mocked REAPER bridge)",
+    "integration: integration tests across modules (including mocked and simulated IPC)",
     "reaper_live: live integration tests requiring an actual running REAPER instance",
     "audio: audio metadata and DSP verification tests",
     "ui: PySide6 widget and window startup tests",
+    "gui: PySide6 GUI interaction and startup tests",
 ]

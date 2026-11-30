@@ -2,6 +2,16 @@
 
 All notable changes to **AI Music Studio** are documented in this file.
 
+## [0.2.0-dev] - 2026-11-30 (Phase 2 — PARTIAL / BLOCKED on Live REAPER)
+
+### Added
+- **Editable Packaging Fix:** Configured PEP 517/518 `setuptools` + `wheel` build system, verified `pip install -e .` and `pip check` (`No broken requirements found`).
+- **Real Local Atomic File-IPC Bridge (`reaper_bridge/transport/`):** `FileIPCReaperBridgeClient`, `BridgeIPCSession` (`requests/`, `processing/`, `responses/`, `quarantine/`, `state/`, `logs/`), `HeartbeatMonitor`, `UNKNOWN_EXECUTION_STATE` handling for uncertain mutating timeouts, Windows file-lock retries, path traversal & size-cap enforcement.
+- **Persistent Lua ReaScript Bridge (`reaper_bridge/lua/`):** `ams_bridge.lua`, `ams_dispatcher.lua`, `ams_commands.lua`, `ams_state.lua`, `ams_json.lua` implementing Groups A–E + FX/Render foundation via `reaper.defer()`, `reaper.atexit()`, stable track GUIDs, and `pcall`-safe Undo blocks.
+- **REAPER Detector & Safe Bridge Installer (`reaper_bridge/installer/`):** Detects executable, version, architecture, portable installs, and running PIDs; approval-gated installer with preview, SHA-256 verification, backups, and owned-file-only uninstall.
+- **ProjectManager & Desktop UI Integration:** Linked `.rpp` path and `track_guid_map` persistence (SQLite schema v2 auto-migration), upgraded REAPER Bridge view with Live/Mock selector (never silently falls back to Mock), and synthetic 4-stem E2E demo (`scripts/demo_reaper_e2e.py`).
+- **Tests:** Expanded suite to 20 tests (**19 passed, 1 live REAPER test skipped/blocked**).
+
 ## [0.1.0] - 2026-11-30 (Phase 0 & Phase 1)
 
 ### Added
