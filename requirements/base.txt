@@ -1,0 +1,6 @@
+# Phase 1 pinned runtime dependencies (verified on Windows 11 x64, Python 3.12.10)
+PySide6==6.12.0
+pydantic==2.14.4
+psutil==7.2.2
+soundfile==0.14.0
+numpy==2.5.5
