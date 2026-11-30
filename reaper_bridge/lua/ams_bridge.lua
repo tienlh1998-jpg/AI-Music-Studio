@@ -16,6 +16,9 @@ local commands = require("ams_commands")
 local dispatcher = require("ams_dispatcher")
 
 local state = state_mod.init(script_dir)
+local EXT_SECTION = "AI_MUSIC_STUDIO_BRIDGE"
+local EXT_KEY = "active_instance_id"
+reaper.SetExtState(EXT_SECTION, EXT_KEY, state.bridge_instance_id, false)
 
 local POLL_INTERVAL_SEC = 0.05
 local HEARTBEAT_INTERVAL_SEC = 1.0
@@ -77,6 +80,12 @@ local function process_one_request(fname)
 end
 
 local function main_loop()
+  -- Single-instance guard: exit cleanly if a newer bridge instance took over.
+  if reaper.GetExtState(EXT_SECTION, EXT_KEY) ~= state.bridge_instance_id then
+    state_mod.log(state, "INFO", "Superseded by newer bridge instance; exiting cleanly.")
+    return
+  end
+
   local now = reaper.time_precise()
 
   if (now - last_heartbeat) >= HEARTBEAT_INTERVAL_SEC then
@@ -97,7 +106,9 @@ local function main_loop()
 end
 
 local function on_exit()
-  os.remove(state.heartbeat_path)
+  if reaper.GetExtState(EXT_SECTION, EXT_KEY) == state.bridge_instance_id then
+    os.remove(state.heartbeat_path)
+  end
   state_mod.log(state, "INFO", "AI Music Studio Lua Bridge stopped cleanly.")
 end
 

@@ -1,7 +1,7 @@
 # Phase 2 Report — Real REAPER Bridge Integration
 
-- **Overall Phase 2 Status:** **PARTIAL / BLOCKED (Live REAPER Acceptance Blocked)**
-- **Reason for BLOCKED Status:** Official REAPER is **not installed** on this workstation (`C:\Program Files\REAPER (x64)\reaper.exe`, `%APPDATA%\REAPER`, and Windows Uninstall registry all checked on 2026-11-30). All Python, Lua, Installer, ProjectManager, Desktop UI, E2E Demo, and Unit/Simulated-IPC tests have been implemented and verified; Gates B & C require installing official REAPER and executing live tests.
+- **Overall Phase 2 Status:** **COMPLETE (Resolved in Phase 2.1 — All Mandatory Gates A–E + Optional Gates F & G PASSED)**
+- **Live Verification Evidence:** Verified against real **REAPER 7.86/x64** (`26 passed, 0 failed, 0 skipped` including 7 live REAPER tests). See `reports/PHASE_2_1_REPORT.md` and `reports/REAPER_LIVE_TEST_REPORT.md`.
 
 ## 1. Acceptance Gates Status
 

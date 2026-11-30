@@ -23,7 +23,7 @@
 | Python | **Installed** | Python `3.12.10` (`C:\Users\tienl\AppData\Local\Microsoft\WindowsApps\python.exe`), `pip 25.0.1` → upgraded to `26.3` in `.venv`, `venv` available. Note: `py` launcher and Python 3.11 not installed. |
 | Git | **Installed** | `git version 2.55.0.windows.5` |
 | FFmpeg / FFprobe | **Installed** | `ffmpeg 9.0.2-full_build-www.gyan.dev` & `ffprobe 9.0.2` on `PATH` |
-| REAPER | **Not Installed** | Not found in standard `Program Files`, `%LOCALAPPDATA%\REAPER`, `%APPDATA%\REAPER`, or Windows Uninstall registry. |
+| REAPER | **Installed (Phase 2.1)** | `REAPER 7.86/x64` (`Win64`), official installer `reaper786_x64-install.exe` (Authenticode `Valid` — `Cockos Incorporated`), installed at `C:\Users\tienl\AppData\Local\REAPER\reaper.exe` (Portable mode, resource dir `C:\Users\tienl\AppData\Local\REAPER`). |
 | Ollama | **Not Installed** | `ollama` not found on `PATH` (optional; Phase 8) |
 
 ## Capability Implications

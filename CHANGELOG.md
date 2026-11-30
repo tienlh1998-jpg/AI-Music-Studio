@@ -2,6 +2,16 @@
 
 All notable changes to **AI Music Studio** are documented in this file.
 
+## [0.2.0] - 2026-11-30 (Phase 2.1 — Live REAPER 7.86 Integration COMPLETE)
+
+### Fixed & Verified Live
+- Installed official signed **REAPER 7.86/x64** (`Cockos Incorporated`, Authenticode `Valid`) with user approval.
+- Replaced `InsertMedia` with deterministic `PCM_Source_CreateFromFile` + `AddMediaItemToTrack` for multi-track & Vietnamese Unicode stem imports.
+- Added `ExtState` single-instance guard in `ams_bridge.lua` (`main_loop` & `on_exit`) to prevent duplicate bridge races.
+- Switched `render_project` to auto-close Action `42230` and verified rendered 48 kHz stereo WAV on disk with SoundFile & FFprobe.
+- Added `docs/adr/ADR-003-cpu-first-ai-engine.md` (CPU-first, GPU-optional, offline-first AI strategy).
+- **All 26 automated tests pass** (`19` unit/mock/UI + `7` live REAPER 7.86 integration tests, `0` failed, `0` skipped, `0` warnings).
+
 ## [0.2.0-dev] - 2026-11-30 (Phase 2 — PARTIAL / BLOCKED on Live REAPER)
 
 ### Added

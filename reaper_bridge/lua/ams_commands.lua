@@ -229,10 +229,41 @@ function handlers.rename_track(_state, params)
   end)
 end
 
+local function insert_audio_item_on_track(tr, file_path, pos)
+  local src = reaper.PCM_Source_CreateFromFile(file_path)
+  if not src then
+    return nil, "PCM_Source_CreateFromFile failed for: " .. tostring(file_path)
+  end
+  local src_len, is_qn = reaper.GetMediaSourceLength(src)
+  if is_qn then
+    src_len = reaper.TimeMap2_QNToTime(0, src_len)
+  end
+  local item = reaper.AddMediaItemToTrack(tr)
+  if not item then
+    reaper.PCM_Source_Destroy(src)
+    return nil, "AddMediaItemToTrack failed"
+  end
+  local take = reaper.AddTakeToMediaItem(item)
+  if not take then
+    return nil, "AddTakeToMediaItem failed"
+  end
+  reaper.SetMediaItemTake_Source(take, src)
+  reaper.SetMediaItemInfo_Value(item, "D_POSITION", pos)
+  if src_len and src_len > 0 then
+    reaper.SetMediaItemInfo_Value(item, "D_LENGTH", src_len)
+  end
+  reaper.UpdateItemInProject(item)
+  return item, nil
+end
+
 function handlers.import_audio(_state, params)
   local file_path = params.file_path
   local pos = tonumber(params.position_sec) or 0.0
   local track_name = params.track_name
+
+  if reaper.file_exists and not reaper.file_exists(file_path) then
+    return false, nil, "FILE_NOT_FOUND", "Audio file does not exist: " .. tostring(file_path)
+  end
 
   return with_undo_block("AI Music Studio: Import Audio", function()
     local idx = reaper.CountTracks(0)
@@ -241,16 +272,9 @@ function handlers.import_audio(_state, params)
     if type(track_name) == "string" and track_name ~= "" then
       reaper.GetSetMediaTrackInfo_String(tr, "P_NAME", track_name, true)
     end
-    select_only_track(tr)
-    reaper.SetEditCurPos(pos, false, false)
-    local inserted = reaper.InsertMedia(file_path, 0)
-    if inserted == 0 then
-      return "Failed to insert media file: " .. tostring(file_path), "IMPORT_AUDIO_FAILED"
-    end
-    local item_count = reaper.CountTrackMediaItems(tr)
-    if item_count > 0 then
-      local item = reaper.GetTrackMediaItem(tr, item_count - 1)
-      reaper.SetMediaItemInfo_Value(item, "D_POSITION", pos)
+    local item, err = insert_audio_item_on_track(tr, file_path, pos)
+    if not item then
+      return err or ("Failed to insert media file: " .. tostring(file_path)), "IMPORT_AUDIO_FAILED"
     end
     return { track = serialize_track(tr, idx) }
   end)
@@ -262,6 +286,11 @@ function handlers.import_stems(_state, params)
   if type(stems) ~= "table" or #stems == 0 then
     return false, nil, "INVALID_PARAMS", "stems must be a non-empty array"
   end
+  for _, stem in ipairs(stems) do
+    if reaper.file_exists and not reaper.file_exists(stem.file_path) then
+      return false, nil, "FILE_NOT_FOUND", "Stem file does not exist: " .. tostring(stem.file_path)
+    end
+  end
 
   return with_undo_block("AI Music Studio: Import Stems", function()
     local created = json.empty_array()
@@ -272,16 +301,9 @@ function handlers.import_stems(_state, params)
       if type(stem.track_name) == "string" and stem.track_name ~= "" then
         reaper.GetSetMediaTrackInfo_String(tr, "P_NAME", stem.track_name, true)
       end
-      select_only_track(tr)
-      reaper.SetEditCurPos(align_pos, false, false)
-      local inserted = reaper.InsertMedia(stem.file_path, 0)
-      if inserted == 0 then
-        return "Failed to insert stem: " .. tostring(stem.file_path), "IMPORT_STEM_FAILED"
-      end
-      local item_count = reaper.CountTrackMediaItems(tr)
-      if item_count > 0 then
-        local item = reaper.GetTrackMediaItem(tr, item_count - 1)
-        reaper.SetMediaItemInfo_Value(item, "D_POSITION", align_pos)
+      local item, err = insert_audio_item_on_track(tr, stem.file_path, align_pos)
+      if not item then
+        return err or ("Failed to insert stem: " .. tostring(stem.file_path)), "IMPORT_STEM_FAILED"
       end
       created[#created + 1] = serialize_track(tr, idx)
     end
@@ -476,24 +498,38 @@ end
 function handlers.configure_render(_state, params)
   return with_undo_block("AI Music Studio: Configure Render", function()
     if type(params.output_path) == "string" and params.output_path ~= "" then
-      reaper.GetSetProjectInfo_String(0, "RENDER_FILE", params.output_path, true)
+      local dir, fname = params.output_path:match("^(.*)[\\/]([^\\/]+)$")
+      if dir and fname then
+        local stem = fname:gsub("%.[^%.]+$", "")
+        reaper.GetSetProjectInfo_String(0, "RENDER_FILE", dir, true)
+        reaper.GetSetProjectInfo_String(0, "RENDER_PATTERN", stem, true)
+      else
+        reaper.GetSetProjectInfo_String(0, "RENDER_FILE", params.output_path, true)
+      end
     end
+    -- Bounds = 1 (Entire project), Channels = 2 (Stereo)
+    reaper.GetSetProjectInfo(0, "RENDER_BOUNDSFLAG", 1, true)
+    reaper.GetSetProjectInfo(0, "RENDER_CHANNELS", 2, true)
     if type(params.sample_rate) == "number" then
       reaper.GetSetProjectInfo(0, "RENDER_SRATE", params.sample_rate, true)
     end
-    local _, out_file = reaper.GetSetProjectInfo_String(0, "RENDER_FILE", "", false)
+    local _, out_dir = reaper.GetSetProjectInfo_String(0, "RENDER_FILE", "", false)
+    local _, out_pat = reaper.GetSetProjectInfo_String(0, "RENDER_PATTERN", "", false)
     local sr = reaper.GetSetProjectInfo(0, "RENDER_SRATE", 0, false)
-    return { output_path = out_file, sample_rate = sr }
+    return { output_dir = out_dir, output_pattern = out_pat, sample_rate = sr }
   end)
 end
 
 function handlers.render_project(_state, _params)
-  -- Action 41824: File: Render project, using the most recent render settings
-  reaper.Main_OnCommand(41824, 0)
-  local _, out_file = reaper.GetSetProjectInfo_String(0, "RENDER_FILE", "", false)
+  -- Action 42230: File: Render project, using the most recent render settings, auto-close render dialog
+  reaper.Main_OnCommand(42230, 0)
+  local _, out_dir = reaper.GetSetProjectInfo_String(0, "RENDER_FILE", "", false)
+  local _, out_pat = reaper.GetSetProjectInfo_String(0, "RENDER_PATTERN", "", false)
   return true, {
     invoked = true,
-    configured_output_path = out_file,
+    action_id = 42230,
+    configured_output_dir = out_dir,
+    configured_output_pattern = out_pat,
     note = "Caller must verify output file existence, duration, channels, and sample rate on disk.",
   }
 end

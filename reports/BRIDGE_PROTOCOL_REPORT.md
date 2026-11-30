@@ -7,27 +7,15 @@
 
 ## Command Matrix (26 Allowlisted Commands)
 
-| Group | Command | Python Schema & Bounds | Lua Implementation (`ams_commands.lua`) | Live REAPER Verified? |
+| Group | Command | Python Schema & Bounds | Lua Implementation (`ams_commands.lua`) | Live REAPER 7.86 Verified? |
 |---|---|---|---|---|
-| **A — Discovery** | `ping` | Implemented | Implemented | Blocked (No REAPER) |
-| **A — Discovery** | `get_reaper_version` | Implemented | Implemented (`reaper.GetAppVersion`) | Blocked (No REAPER) |
-| **A — Discovery** | `get_project_info` | Implemented | Implemented (`EnumProjects`, `Master_GetTempo`, `CountTracks`) | Blocked (No REAPER) |
-| **A — Discovery** | `list_tracks` | Implemented | Implemented (returns stable `GetTrackGUID`) | Blocked (No REAPER) |
-| **A — Discovery** | `get_transport_state` | Implemented | Implemented (`GetPlayState`, `GetPlayPosition`) | Blocked (No REAPER) |
-| **B — Tracks/Media** | `create_track` | Implemented | Implemented (`InsertTrackAtIndex` + Undo block) | Blocked (No REAPER) |
-| **B — Tracks/Media** | `rename_track` | Implemented (GUID/index) | Implemented (`GetSetMediaTrackInfo_String`) | Blocked (No REAPER) |
-| **B — Tracks/Media** | `import_audio` | Implemented (path traversal safe) | Implemented (`InsertMedia` + `D_POSITION` verify) | Blocked (No REAPER) |
-| **B — Tracks/Media** | `import_stems` | Implemented (aligned stems) | Implemented (single Undo block, aligned `D_POSITION`) | Blocked (No REAPER) |
-| **C — Mixer** | `set_track_volume` | Implemented (`[-150, +24]` dB) | Implemented (dB → linear gain `D_VOL`) | Blocked (No REAPER) |
-| **C — Mixer** | `set_track_pan` | Implemented (`[-1.0, 1.0]`) | Implemented (`D_PAN`) | Blocked (No REAPER) |
-| **C — Mixer** | `set_track_mute` | Implemented (`bool`) | Implemented (`B_MUTE`) | Blocked (No REAPER) |
-| **C — Mixer** | `set_track_solo` | Implemented (`bool`) | Implemented (`I_SOLO`) | Blocked (No REAPER) |
-| **D — Transport** | `play`, `pause`, `stop` | Implemented | Implemented (`OnPlayButton`, `OnPauseButton`, `OnStopButton`) | Blocked (No REAPER) |
-| **E — Project** | `save_project` | Implemented | Implemented (`Main_SaveProject` / `Main_SaveProjectEx`) | Blocked (No REAPER) |
-| **E — Project** | `undo`, `redo` | Implemented | Implemented (`Undo_DoUndo2`, `Undo_DoRedo2`) | Blocked (No REAPER) |
-| **E — Project** | `set_project_tempo` | Implemented (`[20, 300]` BPM) | Implemented (`SetCurrentBPM`) | Blocked (No REAPER) |
-| **F — FX** | `list_track_fx`, `add_track_fx`, `get_fx_parameters`, `set_fx_parameter` | Implemented | Implemented (`TrackFX_*` APIs) | Blocked (No REAPER) |
-| **G — Render** | `configure_render`, `render_project` | Implemented | Implemented (`RENDER_FILE`/`RENDER_SRATE`, Action `41824`) | Blocked (No REAPER) |
+| **A — Discovery** | `ping`, `get_reaper_version`, `get_project_info`, `list_tracks`, `get_transport_state` | Implemented | Implemented | **VERIFIED LIVE** |
+| **B — Tracks/Media** | `create_track`, `rename_track`, `import_audio`, `import_stems` | Implemented (GUID + path safety) | Implemented (`PCM_Source_CreateFromFile` + `AddMediaItemToTrack` + Undo block) | **VERIFIED LIVE** |
+| **C — Mixer** | `set_track_volume`, `set_track_pan`, `set_track_mute`, `set_track_solo` | Implemented (dB/pan bounds) | Implemented (dB→linear `D_VOL`, `D_PAN`, `B_MUTE`, `I_SOLO`) | **VERIFIED LIVE** |
+| **D — Transport** | `play`, `pause`, `stop` | Implemented | Implemented (`OnPlayButton`, `OnPauseButton`, `OnStopButton`) | **VERIFIED LIVE** |
+| **E — Project** | `save_project`, `undo`, `redo`, `set_project_tempo` | Implemented | Implemented (`Main_SaveProjectEx`, `Undo_DoUndo2`/`Redo2`, `SetCurrentBPM`) | **VERIFIED LIVE** |
+| **F — FX** | `list_track_fx`, `add_track_fx`, `get_fx_parameters`, `set_fx_parameter` | Implemented | Implemented (`TrackFX_*` dynamic discovery, tested with ReaEQ & ReaComp) | **VERIFIED LIVE** |
+| **G — Render** | `configure_render`, `render_project` | Implemented | Implemented (`RENDER_*` + Action `42230`, verified via SoundFile & FFprobe) | **VERIFIED LIVE** |
 
 ## Security & Reliability Controls Verified in Unit Tests
 - Strict 26-command allowlist (arbitrary Lua/shell commands rejected by Pydantic).

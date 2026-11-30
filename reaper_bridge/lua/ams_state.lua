@@ -163,10 +163,7 @@ function M.get_project_identity()
   if not reaper then
     return "UNKNOWN"
   end
-  local proj, proj_fn = reaper.EnumProjects(-1)
-  if proj_fn and proj_fn ~= "" then
-    return proj_fn
-  end
+  local proj, _ = reaper.EnumProjects(-1)
   return tostring(proj or "DEFAULT_PROJECT")
 end
 
